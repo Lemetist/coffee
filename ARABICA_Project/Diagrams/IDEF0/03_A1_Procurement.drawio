@@ -1,0 +1,136 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="03_A1_Procurement" name="А1 · Закупка и приёмка товаров">
+    <mxGraphModel grid="1" gridSize="10" guides="1" page="1" pageScale="1" pageWidth="1720" pageHeight="770" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#cbd5e1;locked=1;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="12" y="12" width="1696" height="746" />
+        </mxCell>
+        <mxCell id="3" value="А1 · Закупка и приёмка товаров" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=left;fontSize=26;fontStyle=1;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="34" y="27" width="1652" height="42" />
+        </mxCell>
+        <mxCell id="4" value="AS-IS  •  Декомпозиция функции А1" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=left;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="34" y="72" width="1652" height="30" />
+        </mxCell>
+        <mxCell id="5" value="" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#1b2533;strokeWidth=1.8;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="340" y="285" width="215" height="150" />
+        </mxCell>
+        <mxCell id="6" value="Согласовать&#10;заявку" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontSize=19;fontStyle=1;spacing=0;" parent="5" vertex="1">
+          <mxGeometry as="geometry" x="12" y="7" width="191" height="114" />
+        </mxCell>
+        <mxCell id="7" value="А11" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=right;fontSize=14;fontStyle=1;spacing=0;" parent="5" vertex="1">
+          <mxGeometry as="geometry" x="155" y="120" width="45" height="24" />
+        </mxCell>
+        <mxCell id="8" value="" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#1b2533;strokeWidth=1.8;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="750" y="285" width="215" height="150" />
+        </mxCell>
+        <mxCell id="9" value="Сверить документы&#10;поставки" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontSize=19;fontStyle=1;spacing=0;" parent="8" vertex="1">
+          <mxGeometry as="geometry" x="12" y="7" width="191" height="114" />
+        </mxCell>
+        <mxCell id="10" value="А12" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=right;fontSize=14;fontStyle=1;spacing=0;" parent="8" vertex="1">
+          <mxGeometry as="geometry" x="155" y="120" width="45" height="24" />
+        </mxCell>
+        <mxCell id="11" value="" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#1b2533;strokeWidth=1.8;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="1160" y="285" width="215" height="150" />
+        </mxCell>
+        <mxCell id="12" value="Принять и&#10;передать товары" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontSize=19;fontStyle=1;spacing=0;" parent="11" vertex="1">
+          <mxGeometry as="geometry" x="12" y="7" width="191" height="114" />
+        </mxCell>
+        <mxCell id="13" value="А13" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=right;fontSize=14;fontStyle=1;spacing=0;" parent="11" vertex="1">
+          <mxGeometry as="geometry" x="155" y="120" width="45" height="24" />
+        </mxCell>
+        <mxCell id="14" value="Потребность в сырье и упаковке" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=right;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="33" y="293" width="167" height="34" />
+        </mxCell>
+        <mxCell id="15" style="noEdgeStyle=1;rounded=0;strokeWidth=1.35;strokeColor=#263445;endArrow=block;endFill=1;startArrow=none;entryX=0;entryY=0.16666666666666666;entryPerimeter=0;" edge="1" parent="1" target="5">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="214" y="310" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" value="Товары поставщика" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=right;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="33" y="325" width="167" height="34" />
+        </mxCell>
+        <mxCell id="17" style="noEdgeStyle=1;rounded=0;strokeWidth=1.35;strokeColor=#263445;endArrow=block;endFill=1;startArrow=none;entryX=0;entryY=0.7133333333333334;entryPerimeter=0;" edge="1" parent="1" target="11">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="214" y="342" />
+            <Array as="points">
+              <mxPoint x="259" y="342" />
+              <mxPoint x="259" y="484" />
+              <mxPoint x="1067" y="484" />
+              <mxPoint x="1067" y="392" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="18" value="Первичные документы поставки" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=right;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="33" y="357" width="167" height="34" />
+        </mxCell>
+        <mxCell id="19" style="noEdgeStyle=1;rounded=0;strokeWidth=1.35;strokeColor=#263445;endArrow=block;endFill=1;startArrow=none;entryX=0;entryY=0.7133333333333334;entryPerimeter=0;" edge="1" parent="1" target="8">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="214" y="374" />
+            <Array as="points">
+              <mxPoint x="243" y="374" />
+              <mxPoint x="243" y="503" />
+              <mxPoint x="674" y="503" />
+              <mxPoint x="674" y="392" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" value="Договоры и правила приёмки" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="750" y="123" width="202" height="43" />
+        </mxCell>
+        <mxCell id="21" style="noEdgeStyle=1;rounded=0;strokeWidth=1.35;strokeColor=#263445;endArrow=block;endFill=1;startArrow=none;entryX=0.4883720930232558;entryY=0;entryPerimeter=0;" edge="1" parent="1" target="8">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="855" y="172" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="22" style="noEdgeStyle=1;rounded=0;strokeWidth=1.35;strokeColor=#263445;endArrow=block;endFill=1;startArrow=none;entryX=0.5;entryY=1;entryPerimeter=0;" edge="1" parent="1" target="11">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1267.5" y="677" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="23" value="Сотрудники кофейни" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="1152.5" y="680" width="230" height="35" />
+        </mxCell>
+        <mxCell id="24" style="noEdgeStyle=1;rounded=0;strokeWidth=1.35;strokeColor=#263445;endArrow=block;endFill=1;startArrow=none;exitX=1;exitY=0.8066666666666666;exitPerimeter=0;" edge="1" parent="1" source="8">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="targetPoint" x="1500" y="310" />
+            <Array as="points">
+              <mxPoint x="995" y="406" />
+              <mxPoint x="995" y="560" />
+              <mxPoint x="1405" y="560" />
+              <mxPoint x="1405" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="25" value="Расчёт к оплате" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=left;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="1512" y="293" width="172" height="34" />
+        </mxCell>
+        <mxCell id="26" style="noEdgeStyle=1;rounded=0;strokeWidth=1.35;strokeColor=#263445;endArrow=block;endFill=1;startArrow=none;exitX=1;exitY=0.38;exitPerimeter=0;" edge="1" parent="1" source="11">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="targetPoint" x="1500" y="342" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="27" value="Комплект документов и принятые товары" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=left;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="1512" y="325" width="172" height="34" />
+        </mxCell>
+        <mxCell id="28" style="noEdgeStyle=1;rounded=0;strokeWidth=1.35;strokeColor=#263445;endArrow=block;endFill=1;startArrow=none;exitX=1;exitY=0.44666666666666666;exitPerimeter=0;entryX=0;entryY=0.44666666666666666;entryPerimeter=0;" edge="1" parent="1" source="5" target="8">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="29" value="Согласованная заявка" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="560" y="299" width="185" height="48" />
+        </mxCell>
+        <mxCell id="30" style="noEdgeStyle=1;rounded=0;strokeWidth=1.35;strokeColor=#263445;endArrow=block;endFill=1;startArrow=none;exitX=1;exitY=0.44666666666666666;exitPerimeter=0;entryX=0;entryY=0.44666666666666666;entryPerimeter=0;" edge="1" parent="1" source="8" target="11">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="31" value="Проверенные документы и отметки о расхождениях" style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=center;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="970" y="299" width="185" height="48" />
+        </mxCell>
+        <mxCell id="32" value="Входы и выходы подписаны по содержанию потока. Номер в правом нижнем углу обозначает функцию." style="fontFamily=DejaVu Sans;fontColor=#111827;fontSize=16;html=0;whiteSpace=wrap;text;strokeColor=none;fillColor=none;verticalAlign=middle;align=left;fontSize=14;fontStyle=0;spacing=0;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="34" y="725" width="1600" height="24" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

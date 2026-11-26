@@ -1,0 +1,39 @@
+services:
+  postgres:
+    build:
+      context: ./PostgreSQL
+    environment:
+      POSTGRES_DB: arabica
+      POSTGRES_USER: arabica
+      POSTGRES_PASSWORD: "${ARABICA_DB_PASSWORD:-arabica_local_demo}"
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U arabica -d arabica"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  pgadmin:
+    image: dpage/pgadmin4:9
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DISABLE_POSTFIX: "1"
+      PGADMIN_DEFAULT_PASSWORD: "${ARABICA_PGADMIN_PASSWORD:-pgadmin_local_demo}"
+    ports:
+      - "127.0.0.1:5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    healthcheck:
+      test: ["CMD", "/venv/bin/python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1/misc/ping', timeout=4).read()"]
+      interval: 5s
+      timeout: 6s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  pgdata:
+  pgadmin_data:
