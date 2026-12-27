@@ -117,7 +117,7 @@ CREATE TABLE supply_documents (
     UNIQUE (supply_id, kind),
     CHECK (kind IN ('goods_note','transport_note','invoice')),
     CHECK (kind = 'transport_note' OR num_nonnulls(carrier_id,package_count,net_kg,gross_kg,declared_value) = 0),
-    CHECK (package_count > 0 AND net_kg > 0 AND gross_kg >= net_kg AND declared_value >= 0)
+    CHECK (package_count > 0 AND net_kg > 0 AND gross_kg > 0 AND gross_kg >= net_kg AND declared_value >= 0)
 );
 
 CREATE TABLE quality_documents (

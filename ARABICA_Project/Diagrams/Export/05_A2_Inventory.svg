@@ -7,11 +7,11 @@
   <text x="1567" y="50.245" font-family="Arial, sans-serif" font-size="21" font-weight="bold" text-anchor="end" fill="#00675F">TO-BE    /    Декомпозиция A2</text>
   <rect x="32" y="77" width="1536" height="2" fill="#A9BCC4" stroke="none" stroke-width="0"/>
   <rect x="32" y="751" width="1536" height="2" fill="#A9BCC4" stroke="none" stroke-width="0"/>
-  <text x="32" y="780.21" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="start" fill="#41586A">По чекам учитывают продажи напитков. Расход сырья берут из ведомости № 016. При нехватке товара списание отменяется.</text>
+  <text x="32" y="780.21" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="start" fill="#41586A">Скобки у конца стрелки показывают, что продажи отражены только на этой диаграмме. Чек не служит основанием для списания сырья.</text>
   <text x="1568" y="780.21" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="end" fill="#00675F">IDEF0</text>
   <rect x="265" y="193" width="270" height="142" fill="#FFFFFF" stroke="#172E40" stroke-width="2.6"/>
   <text x="400.0" y="252.88" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#172E40">Ввести документы</text>
-  <text x="400.0" y="281.67999999999995" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#172E40">и их позиции</text>
+  <text x="400.0" y="281.67999999999995" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#172E40">и кассовые чеки</text>
   <text x="516" y="324.555" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#00675F">1</text>
   <rect x="675" y="335" width="270" height="142" fill="#FFFFFF" stroke="#172E40" stroke-width="2.6"/>
   <text x="810.0" y="380.47999999999996" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#172E40">Проверить</text>
@@ -59,10 +59,17 @@
   <text x="227" y="305.21" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#00675F">I3</text>
   <polyline points="207,314 265,314" stroke="#172E40" stroke-width="2" fill="none"/>
   <polygon points="265,314 252,309 252,319" fill="#172E40"/>
-  <polyline points="535,270 605,270 605,405 675,405" stroke="#172E40" stroke-width="2" fill="none"/>
+  <polyline points="535,211 1388,211" stroke="#172E40" stroke-width="2" fill="none"/>
+  <polygon points="1388,211 1375,206 1375,216" fill="#172E40"/>
+  <text x="1381" y="219.66" font-family="Arial, sans-serif" font-size="28" font-weight="normal" text-anchor="middle" fill="#172E40">(  )</text>
+  <text x="1410" y="205.9" font-family="Arial, sans-serif" font-size="20" font-weight="normal" text-anchor="start" fill="#172E40">Продажи</text>
+  <text x="1410" y="229.9" font-family="Arial, sans-serif" font-size="20" font-weight="normal" text-anchor="start" fill="#172E40">по чекам</text>
+  <text x="1085" y="247.21" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="middle" fill="#41586A">sales и sale_items</text>
+  <polyline points="535,308 614,308 614,405 675,405" stroke="#172E40" stroke-width="2" fill="none"/>
   <polygon points="675,405 662,400 662,410" fill="#172E40"/>
-  <text x="605" y="217.41" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="middle" fill="#41586A">Черновики</text>
-  <text x="605" y="239.01000000000002" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="middle" fill="#41586A">и строки</text>
+  <text x="605" y="241.61" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="middle" fill="#41586A">Поставка или</text>
+  <text x="605" y="263.21" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="middle" fill="#41586A">складской</text>
+  <text x="605" y="284.81" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="middle" fill="#41586A">документ</text>
   <text x="810" y="247.81" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="middle" fill="#41586A">Запрет</text>
   <text x="810" y="269.40999999999997" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="middle" fill="#41586A">списания</text>
   <text x="810" y="291.01" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="middle" fill="#41586A">сверх</text>

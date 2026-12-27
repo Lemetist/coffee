@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict C1LdcF3LrT6URY7hkjsPb2vPaJhgRws7eZHjIalACi3byFQpefm95WUlXrGfatL
+\restrict srgUwfqcXsRZWTZJ5Z9icAUxbT7VFusPXGRnLUmXxozBh3g1kJmUGnzmnwwdUdM
 
--- Dumped from database version 18.6
--- Dumped by pg_dump version 18.6
+-- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+5)
+-- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg13+5)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -145,10 +145,59 @@ CREATE FUNCTION arabica.guard_product_stock_flag() RETURNS trigger
     SET search_path TO 'arabica', 'pg_temp'
     AS $$
 BEGIN
-    IF OLD.is_stocked AND NOT NEW.is_stocked AND EXISTS (
+    IF EXISTS (
         SELECT 1 FROM stock_movement_history WHERE product_id = OLD.id
     ) THEN
-        RAISE EXCEPTION 'Нельзя исключить товар с движениями из складского учёта' USING ERRCODE = '55000';
+        IF OLD.unit_id <> NEW.unit_id THEN
+            RAISE EXCEPTION 'Нельзя менять единицу товара с движениями' USING ERRCODE = '55000';
+        END IF;
+        IF OLD.is_stocked AND NOT NEW.is_stocked THEN
+            RAISE EXCEPTION 'Нельзя исключить товар с движениями из складского учёта' USING ERRCODE = '55000';
+        END IF;
+    END IF;
+    RETURN NEW;
+END $$;
+
+
+--
+-- Name: guard_supply_basis(); Type: FUNCTION; Schema: arabica; Owner: -
+--
+
+CREATE FUNCTION arabica.guard_supply_basis() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'arabica', 'pg_temp'
+    AS $$
+BEGIN
+    IF TG_TABLE_NAME = 'contracts' THEN
+        IF EXISTS (
+            SELECT 1 FROM purchase_requests r JOIN supplies s ON s.request_id = r.id
+            WHERE r.contract_id = OLD.id AND s.posted_at IS NOT NULL
+        ) THEN
+            RAISE EXCEPTION 'По договору уже проведена поставка' USING ERRCODE = '55000';
+        END IF;
+    ELSIF EXISTS (
+        SELECT 1 FROM supplies WHERE request_id = OLD.id AND posted_at IS NOT NULL
+    ) THEN
+        RAISE EXCEPTION 'По заявке уже проведена поставка' USING ERRCODE = '55000';
+    END IF;
+    RETURN NEW;
+END $$;
+
+
+--
+-- Name: guard_used_unit(); Type: FUNCTION; Schema: arabica; Owner: -
+--
+
+CREATE FUNCTION arabica.guard_used_unit() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'arabica', 'pg_temp'
+    AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM products p JOIN stock_movement_history h ON h.product_id = p.id
+        WHERE p.unit_id = OLD.id
+    ) THEN
+        RAISE EXCEPTION 'Единица уже используется в журнале' USING ERRCODE = '55000';
     END IF;
     RETURN NEW;
 END $$;
@@ -237,7 +286,8 @@ BEGIN
     IF TG_TABLE_NAME = 'supplies' THEN
         SELECT c.buyer_id,c.supplier_id,r.requested_on,c.signed_on,c.kind
         INTO expected_buyer,supplier_id_locked,request_date,contract_date,contract_kind
-        FROM purchase_requests r JOIN contracts c ON c.id = r.contract_id WHERE r.id = NEW.request_id;
+        FROM purchase_requests r JOIN contracts c ON c.id = r.contract_id WHERE r.id = NEW.request_id
+        FOR SHARE OF r, c;
         IF owner_id <> expected_buyer OR request_date < contract_date OR NEW.received_on < request_date
            OR contract_kind <> 'supply' THEN
             RAISE EXCEPTION 'Договор, заявка и поставка не согласованы' USING ERRCODE = '23514';
@@ -948,7 +998,7 @@ CREATE TABLE arabica.supply_documents (
     gross_kg numeric(12,3),
     declared_value numeric(12,2),
     CONSTRAINT supply_documents_check CHECK ((((kind)::text = 'transport_note'::text) OR (num_nonnulls(carrier_id, package_count, net_kg, gross_kg, declared_value) = 0))),
-    CONSTRAINT supply_documents_check1 CHECK (((package_count > 0) AND (net_kg > (0)::numeric) AND (gross_kg >= net_kg) AND (declared_value >= (0)::numeric))),
+    CONSTRAINT supply_documents_check1 CHECK (((package_count > 0) AND (net_kg > (0)::numeric) AND (gross_kg > (0)::numeric) AND (gross_kg >= net_kg) AND (declared_value >= (0)::numeric))),
     CONSTRAINT supply_documents_kind_check CHECK (((kind)::text = ANY ((ARRAY['goods_note'::character varying, 'transport_note'::character varying, 'invoice'::character varying])::text[])))
 );
 
@@ -990,7 +1040,9 @@ CREATE VIEW arabica.supply_history AS
     f.number AS invoice,
     COALESCE(totals.net, (0)::numeric) AS net,
     COALESCE(totals.vat, (0)::numeric) AS vat,
-    COALESCE((totals.net + totals.vat), (0)::numeric) AS gross
+    COALESCE((totals.net + totals.vat), (0)::numeric) AS gross,
+    o.code AS supplier_code,
+    g.issued_on AS goods_note_date
    FROM (((((((arabica.supplies s
      JOIN arabica.purchase_requests r ON ((r.id = s.request_id)))
      JOIN arabica.contracts c ON ((c.id = r.contract_id)))
@@ -1168,7 +1220,7 @@ COPY arabica.sale_items (id, sale_id, product_id, quantity, unit_price) FROM std
 --
 
 COPY arabica.sales (id, cashier_id, receipt_number, sold_at, payment_method, source_file) FROM stdin;
-1	2	CHK-001	2026-09-01 09:15:00+03	cashless	Documents/ARABICA_Premium/PDF/13_Кассовый чек.pdf
+1	2	CHK-001	2026-09-01 06:15:00+00	cashless	Documents/ARABICA_Premium/PDF/13_Кассовый чек.pdf
 \.
 
 
@@ -1209,8 +1261,8 @@ COPY arabica.stock_document_items (id, document_id, product_id, quantity) FROM s
 --
 
 COPY arabica.stock_documents (id, warehouse_id, employee_id, kind, number, effective_on, source_note, posted_at) FROM stdin;
-1	1	2	opening	016-OPEN	2026-08-30	Ведомость 016, начальное количество. Технический ключ 016-OPEN.	2026-11-26 23:04:51.6091+03
-2	1	2	write_off	016-OUT	2026-08-31	Ведомость 016, колонка Расход. Технический ключ 016-OUT; отдельные акты не предоставлены.	2026-11-26 23:04:51.627431+03
+1	1	2	opening	016-OPEN	2026-08-30	Ведомость 016, начальное количество. Технический ключ 016-OPEN.	2026-12-27 14:03:25.575256+00
+2	1	2	write_off	016-OUT	2026-08-31	Ведомость 016, колонка Расход. Технический ключ 016-OUT; отдельные акты не предоставлены.	2026-12-27 14:03:25.580072+00
 \.
 
 
@@ -1219,36 +1271,36 @@ COPY arabica.stock_documents (id, warehouse_id, employee_id, kind, number, effec
 --
 
 COPY arabica.stock_movements (id, supply_item_id, stock_item_id, recorded_at) FROM stdin;
-1	\N	1	2026-11-26 23:04:51.610039+03
-2	\N	2	2026-11-26 23:04:51.611978+03
-3	\N	3	2026-11-26 23:04:51.612832+03
-4	\N	4	2026-11-26 23:04:51.613523+03
-5	\N	5	2026-11-26 23:04:51.614221+03
-6	\N	6	2026-11-26 23:04:51.614948+03
-7	\N	7	2026-11-26 23:04:51.615695+03
-8	\N	8	2026-11-26 23:04:51.615783+03
-9	\N	9	2026-11-26 23:04:51.615846+03
-10	\N	10	2026-11-26 23:04:51.615907+03
-11	\N	11	2026-11-26 23:04:51.615958+03
-12	\N	12	2026-11-26 23:04:51.616005+03
-13	1	\N	2026-11-26 23:04:51.625328+03
-14	2	\N	2026-11-26 23:04:51.62561+03
-15	3	\N	2026-11-26 23:04:51.625751+03
-16	4	\N	2026-11-26 23:04:51.625865+03
-17	5	\N	2026-11-26 23:04:51.625984+03
-18	6	\N	2026-11-26 23:04:51.626106+03
-19	\N	13	2026-11-26 23:04:51.627793+03
-20	\N	14	2026-11-26 23:04:51.627926+03
-21	\N	15	2026-11-26 23:04:51.627986+03
-22	\N	16	2026-11-26 23:04:51.62803+03
-23	\N	17	2026-11-26 23:04:51.628072+03
-24	\N	18	2026-11-26 23:04:51.628114+03
-25	\N	19	2026-11-26 23:04:51.628155+03
-26	\N	20	2026-11-26 23:04:51.628197+03
-27	\N	21	2026-11-26 23:04:51.628238+03
-28	\N	22	2026-11-26 23:04:51.628279+03
-29	\N	23	2026-11-26 23:04:51.62832+03
-30	\N	24	2026-11-26 23:04:51.62836+03
+1	\N	1	2026-12-27 14:03:25.575569+00
+2	\N	2	2026-12-27 14:03:25.576173+00
+3	\N	3	2026-12-27 14:03:25.576404+00
+4	\N	4	2026-12-27 14:03:25.576576+00
+5	\N	5	2026-12-27 14:03:25.576744+00
+6	\N	6	2026-12-27 14:03:25.576916+00
+7	\N	7	2026-12-27 14:03:25.577105+00
+8	\N	8	2026-12-27 14:03:25.577126+00
+9	\N	9	2026-12-27 14:03:25.577144+00
+10	\N	10	2026-12-27 14:03:25.57716+00
+11	\N	11	2026-12-27 14:03:25.577177+00
+12	\N	12	2026-12-27 14:03:25.577191+00
+13	1	\N	2026-12-27 14:03:25.579544+00
+14	2	\N	2026-12-27 14:03:25.579616+00
+15	3	\N	2026-12-27 14:03:25.579654+00
+16	4	\N	2026-12-27 14:03:25.579687+00
+17	5	\N	2026-12-27 14:03:25.57972+00
+18	6	\N	2026-12-27 14:03:25.579753+00
+19	\N	13	2026-12-27 14:03:25.580173+00
+20	\N	14	2026-12-27 14:03:25.580204+00
+21	\N	15	2026-12-27 14:03:25.580221+00
+22	\N	16	2026-12-27 14:03:25.580236+00
+23	\N	17	2026-12-27 14:03:25.580249+00
+24	\N	18	2026-12-27 14:03:25.580263+00
+25	\N	19	2026-12-27 14:03:25.580276+00
+26	\N	20	2026-12-27 14:03:25.580293+00
+27	\N	21	2026-12-27 14:03:25.580306+00
+28	\N	22	2026-12-27 14:03:25.580319+00
+29	\N	23	2026-12-27 14:03:25.580332+00
+30	\N	24	2026-12-27 14:03:25.580348+00
 \.
 
 
@@ -1257,7 +1309,7 @@ COPY arabica.stock_movements (id, supply_item_id, stock_item_id, recorded_at) FR
 --
 
 COPY arabica.supplies (id, request_id, warehouse_id, accepted_by, received_on, posted_at) FROM stdin;
-1	1	1	2	2026-08-31	2026-11-26 23:04:51.62333+03
+1	1	1	2	2026-08-31	2026-12-27 14:03:25.57902+00
 \.
 
 
@@ -1880,6 +1932,13 @@ CREATE INDEX supply_items_product_idx ON arabica.supply_items USING btree (produ
 
 
 --
+-- Name: contracts contracts_guard; Type: TRIGGER; Schema: arabica; Owner: -
+--
+
+CREATE TRIGGER contracts_guard BEFORE UPDATE ON arabica.contracts FOR EACH ROW WHEN ((((((old.supplier_id IS DISTINCT FROM new.supplier_id) OR (old.buyer_id IS DISTINCT FROM new.buyer_id)) OR ((old.number)::text IS DISTINCT FROM (new.number)::text)) OR (old.signed_on IS DISTINCT FROM new.signed_on)) OR ((old.kind)::text IS DISTINCT FROM (new.kind)::text))) EXECUTE FUNCTION arabica.guard_supply_basis();
+
+
+--
 -- Name: stock_movements movement_balance; Type: TRIGGER; Schema: arabica; Owner: -
 --
 
@@ -1897,7 +1956,14 @@ CREATE TRIGGER movements_guard BEFORE INSERT OR DELETE OR UPDATE ON arabica.stoc
 -- Name: products product_stock_flag; Type: TRIGGER; Schema: arabica; Owner: -
 --
 
-CREATE TRIGGER product_stock_flag BEFORE UPDATE OF is_stocked ON arabica.products FOR EACH ROW EXECUTE FUNCTION arabica.guard_product_stock_flag();
+CREATE TRIGGER product_stock_flag BEFORE UPDATE OF is_stocked, unit_id ON arabica.products FOR EACH ROW EXECUTE FUNCTION arabica.guard_product_stock_flag();
+
+
+--
+-- Name: purchase_requests requests_guard; Type: TRIGGER; Schema: arabica; Owner: -
+--
+
+CREATE TRIGGER requests_guard BEFORE UPDATE ON arabica.purchase_requests FOR EACH ROW WHEN ((((old.contract_id IS DISTINCT FROM new.contract_id) OR ((old.number)::text IS DISTINCT FROM (new.number)::text)) OR (old.requested_on IS DISTINCT FROM new.requested_on))) EXECUTE FUNCTION arabica.guard_supply_basis();
 
 
 --
@@ -1947,6 +2013,13 @@ CREATE TRIGGER supply_documents_guard BEFORE INSERT OR DELETE OR UPDATE ON arabi
 --
 
 CREATE TRIGGER supply_items_guard BEFORE INSERT OR DELETE OR UPDATE ON arabica.supply_items FOR EACH ROW EXECUTE FUNCTION arabica.guard_document_line();
+
+
+--
+-- Name: units units_guard; Type: TRIGGER; Schema: arabica; Owner: -
+--
+
+CREATE TRIGGER units_guard BEFORE UPDATE ON arabica.units FOR EACH ROW WHEN ((((old.symbol)::text <> (new.symbol)::text) OR ((old.okei_code)::text <> (new.okei_code)::text))) EXECUTE FUNCTION arabica.guard_used_unit();
 
 
 --
@@ -2169,5 +2242,5 @@ ALTER TABLE ONLY arabica.warehouses
 -- PostgreSQL database dump complete
 --
 
-\unrestrict C1LdcF3LrT6URY7hkjsPb2vPaJhgRws7eZHjIalACi3byFQpefm95WUlXrGfatL
+\unrestrict srgUwfqcXsRZWTZJ5Z9icAUxbT7VFusPXGRnLUmXxozBh3g1kJmUGnzmnwwdUdM
 

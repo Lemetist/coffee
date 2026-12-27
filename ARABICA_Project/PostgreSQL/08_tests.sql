@@ -4,16 +4,21 @@ BEGIN;
 SET LOCAL search_path TO arabica, public;
 
 DO $$
-DECLARE w integer := (SELECT id FROM warehouses LIMIT 1);
+DECLARE w integer := (SELECT wh.id FROM warehouses wh JOIN organizations o ON o.id=wh.organization_id
+                      WHERE o.code='ORG-001' AND wh.name='Склад сырья и упаковки');
         p integer := (SELECT id FROM products WHERE sku='CF001');
         employee integer := (SELECT id FROM employees WHERE full_name='Соколов Илья Андреевич');
-        s bigint := (SELECT id FROM supply_history WHERE goods_note='143');
+        s bigint := (SELECT id FROM supply_history WHERE supplier_code='ORG-002'
+                     AND goods_note='143' AND goods_note_date=DATE '2026-08-31' AND posted_at IS NOT NULL);
         d bigint; clone_id bigint; r record;
 BEGIN
-    IF (SELECT count(*) FROM information_schema.tables WHERE table_schema='arabica' AND table_type='BASE TABLE') <> 19
-       OR (SELECT count(*) FROM stock_movement_history) <> 30
-       OR (SELECT count(*) FROM supply_items) <> 6
-       OR (SELECT count(*) FROM suppliers) <> 1 THEN
+    IF w IS NULL OR p IS NULL OR s IS NULL OR employee IS NULL THEN
+        RAISE EXCEPTION 'Не найдены исходные данные контрольного примера';
+    END IF;
+    IF (SELECT count(*) FROM information_schema.tables WHERE table_schema='arabica' AND table_type='BASE TABLE') IS DISTINCT FROM 19
+       OR (SELECT count(*) FROM stock_movement_history) IS DISTINCT FROM 30
+       OR (SELECT count(*) FROM supply_items) IS DISTINCT FROM 6
+       OR (SELECT count(*) FROM suppliers) IS DISTINCT FROM 1 THEN
         RAISE EXCEPTION 'Количество исходных записей не совпало';
     END IF;
     SELECT * INTO r FROM supply_total(s);
@@ -21,23 +26,64 @@ BEGIN
        OR NOT EXISTS (SELECT 1 FROM supply_history WHERE id=s AND goods_note='143'
                          AND transport_note='123' AND invoice='128' AND request_number='215-01'
                          AND received_on=DATE '2026-08-31')
-       OR (SELECT declared_value FROM supply_documents WHERE supply_id=s AND kind='transport_note') <> r.gross
-       OR inventory_value(w,DATE '2026-08-30') <> 40680 OR inventory_value(w,DATE '2026-08-31') <> 52500
-       OR stock_balance(w,p,DATE '2026-08-29') <> 0
-       OR (SELECT sum(quantity*unit_price) FROM sale_items) <> 660 THEN
+       OR (SELECT declared_value FROM supply_documents WHERE supply_id=s AND kind='transport_note') IS DISTINCT FROM r.gross
+       OR inventory_value(w,DATE '2026-08-30') IS DISTINCT FROM 40680 OR inventory_value(w,DATE '2026-08-31') IS DISTINCT FROM 52500
+       OR stock_balance(w,p,DATE '2026-08-29') IS DISTINCT FROM 0
+       OR (SELECT sum(quantity*unit_price) FROM sale_items) IS DISTINCT FROM 660 THEN
         RAISE EXCEPTION 'Контрольные суммы или реквизиты не совпали';
     END IF;
     IF EXISTS (
-        WITH expected(sku,opening,receipts,write_offs,closing) AS (VALUES
-        ('CF001',8,5,1,12),('CF002',7,5,2,10),('ML001',24,20,6,38),('ML002',8,0,2,6),
-        ('SY001',3,2,1,4),('SY002',4,0,1,3),('FD001',2,0,0.5,1.5),('FD002',10,0,2,8),
-        ('FD003',1,0,0.2,0.8),('PK001',240,100,60,280),('PK002',200,0,50,150),('PK003',240,100,60,280)
+        -- Значения взяты непосредственно из ведомости № 016.
+        WITH expected(sku,unit,price,opening,receipts,write_offs,closing,amount) AS (VALUES
+            ('CF001','кг',1800,8,5,1,12,21600),
+            ('CF002','кг',1500,7,5,2,10,15000),
+            ('ML001','л',95,24,20,6,38,3610),
+            ('ML002','л',190,8,0,2,6,1140),
+            ('SY001','л',550,3,2,1,4,2200),
+            ('SY002','л',570,4,0,1,3,1710),
+            ('FD001','кг',780,2,0,0.5,1.5,1170),
+            ('FD002','кг',85,10,0,2,8,680),
+            ('FD003','кг',1200,1,0,0.2,0.8,960),
+            ('PK001','шт',7,240,100,60,280,1960),
+            ('PK002','шт',9,200,0,50,150,1350),
+            ('PK003','шт',4,240,100,60,280,1120)
+        ), actual AS (
+            SELECT a.*, pr.accounting_price AS price,
+                   round(a.closing * pr.accounting_price, 2) AS amount
+            FROM stock_report(w,DATE '2026-08-30',DATE '2026-08-31') a
+            JOIN products pr ON pr.sku=a.sku
         )
-        SELECT 1 FROM expected e FULL JOIN stock_report(w,DATE '2026-08-30',DATE '2026-08-31') a USING (sku)
-        WHERE (e.opening,e.receipts,e.write_offs,e.closing)
-              IS DISTINCT FROM (a.opening,a.receipts,a.write_offs,a.closing)
-    ) THEN RAISE EXCEPTION 'Строки ОП-16 не совпали'; END IF;
-    IF (SELECT count(*) FROM quality_documents WHERE is_demo) <> 3
+        SELECT 1 FROM expected e FULL JOIN actual a USING (sku)
+        WHERE (e.unit,e.price,e.opening,e.receipts,e.write_offs,e.closing,e.amount)
+              IS DISTINCT FROM (a.unit,a.price,a.opening,a.receipts,a.write_offs,a.closing,a.amount)
+    ) THEN RAISE EXCEPTION 'Строки ведомости № 016 не совпали'; END IF;
+    UPDATE products SET accounting_price=NULL WHERE id=p;
+    IF inventory_value(w,DATE '2026-08-31') IS NOT NULL THEN
+        RAISE EXCEPTION 'Получена полная стоимость без цены CF001';
+    END IF;
+    UPDATE products SET accounting_price=1800 WHERE id=p;
+    BEGIN
+        UPDATE contracts SET supplier_id=(SELECT id FROM organizations WHERE code='SERVICE-01')
+        WHERE id=(SELECT contract_id FROM purchase_requests WHERE number='215-01');
+        RAISE EXCEPTION 'Допущена смена поставщика';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    BEGIN
+        UPDATE purchase_requests SET requested_on=DATE '2026-09-20' WHERE number='215-01';
+        RAISE EXCEPTION 'Допущена смена даты заявки';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    BEGIN
+        UPDATE products SET unit_id=(SELECT id FROM units WHERE symbol='л') WHERE id=p;
+        RAISE EXCEPTION 'Килограммы заменены литрами';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    BEGIN
+        UPDATE units SET symbol='г' WHERE symbol='кг';
+        RAISE EXCEPTION 'Изменено обозначение единицы с движениями';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+    END;
+    IF (SELECT count(*) FROM quality_documents WHERE is_demo) IS DISTINCT FROM 3
        OR EXISTS (SELECT 1 FROM active_quality_documents)
        OR EXISTS (SELECT 1 FROM low_stock) THEN
         RAISE EXCEPTION 'Учебные карточки или неопределённые пороги ошибочно показаны';
@@ -88,12 +134,12 @@ BEGIN
     EXCEPTION WHEN check_violation THEN NULL;
     END;
     IF (SELECT posted_at FROM stock_documents WHERE id=d) IS NOT NULL
-       OR (SELECT count(*) FROM stock_movements) <> 30 THEN
+       OR (SELECT count(*) FROM stock_movements) IS DISTINCT FROM 30 THEN
         RAISE EXCEPTION 'Ошибочная проводка не откатилась';
     END IF;
     UPDATE stock_document_items SET quantity=12 WHERE document_id=d;
     PERFORM post_stock_document(d);
-    IF stock_balance(w,p,DATE '2026-08-31') <> 0 THEN
+    IF stock_balance(w,p,DATE '2026-08-31') IS DISTINCT FROM 0 THEN
         RAISE EXCEPTION 'Допустимое списание не применилось';
     END IF;
     INSERT INTO supplies(request_id,warehouse_id,accepted_by,received_on)
@@ -106,6 +152,12 @@ BEGIN
         PERFORM post_supply(clone_id);
         RAISE EXCEPTION 'Проведён дубль первичного документа';
     EXCEPTION WHEN unique_violation THEN NULL;
+    END;
+    BEGIN
+        INSERT INTO supply_documents(supply_id,kind,number,issued_on,source_file,gross_kg)
+        VALUES (clone_id,'transport_note','TEST',DATE '2026-08-31','mass.pdf',-1);
+        RAISE EXCEPTION 'Принята отрицательная масса брутто без нетто';
+    EXCEPTION WHEN check_violation THEN NULL;
     END;
     BEGIN
         PERFORM stock_report(w,DATE '2026-08-31',DATE '2026-08-30');

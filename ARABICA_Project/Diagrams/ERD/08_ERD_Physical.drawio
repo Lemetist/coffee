@@ -1775,7 +1775,7 @@
         <mxCell id="chk12-table" parent="chk12" value="supply_documents" style="html=0;whiteSpace=nowrap;rounded=0;fillColor=none;strokeColor=none;fontFamily=Arial;fontSize=20;fontColor=#142E47;fontStyle=1;verticalAlign=middle;align=left;spacing=0;spacingLeft=0;spacingRight=0;" vertex="1">
           <mxGeometry x="22" y="0" width="290" height="69" as="geometry" />
         </mxCell>
-        <mxCell id="chk12-0" parent="chk12" value="package_count &gt; 0 AND net_kg &gt; 0 AND gross_kg &gt;= net_kg AND declared_value &gt;= 0" style="html=0;whiteSpace=nowrap;rounded=0;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=19;fontColor=#184D48;fontStyle=1;verticalAlign=middle;align=left;spacing=0;spacingLeft=0;spacingRight=0;" vertex="1">
+        <mxCell id="chk12-0" parent="chk12" value="package_count&gt;0 AND net_kg&gt;0 AND gross_kg&gt;0 AND gross_kg&gt;=net_kg AND declared_value&gt;=0" style="html=0;whiteSpace=nowrap;rounded=0;fillColor=none;strokeColor=none;fontFamily=Courier New;fontSize=19;fontColor=#184D48;fontStyle=1;verticalAlign=middle;align=left;spacing=0;spacingLeft=0;spacingRight=0;" vertex="1">
           <mxGeometry x="316" y="0" width="1094" height="69" as="geometry" />
         </mxCell>
         <mxCell id="chk13" parent="1" value="" style="html=0;whiteSpace=nowrap;rounded=0;fillColor=#FFFFFF;strokeColor=none;fontFamily=Arial;fontSize=17;fontColor=#142E47;fontStyle=0;verticalAlign=middle;align=left;spacing=0;spacingLeft=0;spacingRight=0;container=1;collapsible=0;recursiveResize=0;" vertex="1">

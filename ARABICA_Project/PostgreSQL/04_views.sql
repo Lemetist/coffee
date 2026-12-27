@@ -57,7 +57,8 @@ WITH totals AS (
 SELECT s.id, s.warehouse_id, s.received_on, s.posted_at, r.number AS request_number,
        o.name AS supplier, g.number AS goods_note, t.number AS transport_note, f.number AS invoice,
        coalesce(totals.net,0) AS net, coalesce(totals.vat,0) AS vat,
-       coalesce(totals.net + totals.vat,0) AS gross
+       coalesce(totals.net + totals.vat,0) AS gross,
+       o.code AS supplier_code, g.issued_on AS goods_note_date
 FROM supplies s JOIN purchase_requests r ON r.id = s.request_id
 JOIN contracts c ON c.id = r.contract_id JOIN organizations o ON o.id = c.supplier_id
 LEFT JOIN supply_documents g ON g.supply_id = s.id AND g.kind = 'goods_note'

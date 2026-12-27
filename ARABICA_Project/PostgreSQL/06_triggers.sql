@@ -56,7 +56,8 @@ BEGIN
     IF TG_TABLE_NAME = 'supplies' THEN
         SELECT c.buyer_id,c.supplier_id,r.requested_on,c.signed_on,c.kind
         INTO expected_buyer,supplier_id_locked,request_date,contract_date,contract_kind
-        FROM purchase_requests r JOIN contracts c ON c.id = r.contract_id WHERE r.id = NEW.request_id;
+        FROM purchase_requests r JOIN contracts c ON c.id = r.contract_id WHERE r.id = NEW.request_id
+        FOR SHARE OF r, c;
         IF owner_id <> expected_buyer OR request_date < contract_date OR NEW.received_on < request_date
            OR contract_kind <> 'supply' THEN
             RAISE EXCEPTION 'Договор, заявка и поставка не согласованы' USING ERRCODE = '23514';
@@ -136,13 +137,66 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- После приёмки нельзя менять основание проведённой поставки.
+CREATE FUNCTION guard_supply_basis() RETURNS trigger
+LANGUAGE plpgsql SET search_path = arabica, pg_temp AS $$
+BEGIN
+    IF TG_TABLE_NAME = 'contracts' THEN
+        IF EXISTS (
+            SELECT 1 FROM purchase_requests r JOIN supplies s ON s.request_id = r.id
+            WHERE r.contract_id = OLD.id AND s.posted_at IS NOT NULL
+        ) THEN
+            RAISE EXCEPTION 'По договору уже проведена поставка' USING ERRCODE = '55000';
+        END IF;
+    ELSIF EXISTS (
+        SELECT 1 FROM supplies WHERE request_id = OLD.id AND posted_at IS NOT NULL
+    ) THEN
+        RAISE EXCEPTION 'По заявке уже проведена поставка' USING ERRCODE = '55000';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER contracts_guard BEFORE UPDATE ON contracts
+FOR EACH ROW WHEN (
+    (OLD.supplier_id, OLD.buyer_id, OLD.number, OLD.signed_on, OLD.kind)
+    IS DISTINCT FROM (NEW.supplier_id, NEW.buyer_id, NEW.number, NEW.signed_on, NEW.kind)
+) EXECUTE FUNCTION guard_supply_basis();
+
+CREATE TRIGGER requests_guard BEFORE UPDATE ON purchase_requests
+FOR EACH ROW WHEN (
+    (OLD.contract_id, OLD.number, OLD.requested_on)
+    IS DISTINCT FROM (NEW.contract_id, NEW.number, NEW.requested_on)
+) EXECUTE FUNCTION guard_supply_basis();
+
+-- Переименование самой единицы тоже изменило бы старые ведомости.
+CREATE FUNCTION guard_used_unit() RETURNS trigger
+LANGUAGE plpgsql SET search_path = arabica, pg_temp AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM products p JOIN stock_movement_history h ON h.product_id = p.id
+        WHERE p.unit_id = OLD.id
+    ) THEN
+        RAISE EXCEPTION 'Единица уже используется в журнале' USING ERRCODE = '55000';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER units_guard BEFORE UPDATE ON units
+FOR EACH ROW WHEN (OLD.symbol <> NEW.symbol OR OLD.okei_code <> NEW.okei_code)
+EXECUTE FUNCTION guard_used_unit();
+
 CREATE FUNCTION guard_product_stock_flag() RETURNS trigger
 LANGUAGE plpgsql SET search_path = arabica, pg_temp AS $$
 BEGIN
-    IF OLD.is_stocked AND NOT NEW.is_stocked AND EXISTS (
+    IF EXISTS (
         SELECT 1 FROM stock_movement_history WHERE product_id = OLD.id
     ) THEN
-        RAISE EXCEPTION 'Нельзя исключить товар с движениями из складского учёта' USING ERRCODE = '55000';
+        IF OLD.unit_id <> NEW.unit_id THEN
+            RAISE EXCEPTION 'Нельзя менять единицу товара с движениями' USING ERRCODE = '55000';
+        END IF;
+        IF OLD.is_stocked AND NOT NEW.is_stocked THEN
+            RAISE EXCEPTION 'Нельзя исключить товар с движениями из складского учёта' USING ERRCODE = '55000';
+        END IF;
     END IF;
     RETURN NEW;
 END $$;
@@ -165,5 +219,5 @@ CREATE TRIGGER movements_guard BEFORE INSERT OR UPDATE OR DELETE ON stock_moveme
 FOR EACH ROW EXECUTE FUNCTION guard_movement();
 CREATE TRIGGER movement_balance AFTER INSERT ON stock_movements
 FOR EACH ROW EXECUTE FUNCTION check_balance();
-CREATE TRIGGER product_stock_flag BEFORE UPDATE OF is_stocked ON products
+CREATE TRIGGER product_stock_flag BEFORE UPDATE OF is_stocked, unit_id ON products
 FOR EACH ROW EXECUTE FUNCTION guard_product_stock_flag();
