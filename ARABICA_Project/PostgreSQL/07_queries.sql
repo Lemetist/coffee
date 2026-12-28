@@ -118,3 +118,91 @@ JOIN categories c ON c.id = p.category_id
 WHERE v.quantity <> 0
 GROUP BY v.warehouse_id, c.name
 ORDER BY v.warehouse_id, value DESC NULLS LAST, c.name;
+
+-- 18. Суммы проведённых поставок по поставщикам.
+SELECT supplier_code, supplier, count(*) AS deliveries,
+       sum(net) AS net, sum(vat) AS vat, sum(gross) AS gross
+FROM supply_history WHERE posted_at IS NOT NULL
+GROUP BY supplier_code, supplier ORDER BY gross DESC, supplier_code;
+
+-- 19. Последняя проведённая поставка на каждый склад.
+SELECT DISTINCT ON (warehouse_id) warehouse_id, received_on, supplier, goods_note, gross
+FROM supply_history WHERE posted_at IS NOT NULL
+ORDER BY warehouse_id, received_on DESC, posted_at DESC, id DESC;
+
+-- 20. Диапазон и средневзвешенная цена закупки по артикулам.
+SELECT p.sku, p.name, u.symbol, min(i.unit_price) AS min_price,
+       max(i.unit_price) AS max_price,
+       round(sum(i.quantity * i.unit_price) / sum(i.quantity), 2) AS weighted_price
+FROM supply_items i JOIN supplies s ON s.id = i.supply_id
+JOIN products p ON p.id = i.product_id JOIN units u ON u.id = p.unit_id
+WHERE s.posted_at IS NOT NULL GROUP BY p.sku, p.name, u.symbol ORDER BY p.sku;
+
+-- 21. Заявки без проведённых поставок.
+SELECT r.number, c.number AS contract_number, o.name AS supplier
+FROM purchase_requests r JOIN contracts c ON c.id = r.contract_id
+JOIN organizations o ON o.id = c.supplier_id
+WHERE NOT EXISTS (SELECT 1 FROM supplies s
+                  WHERE s.request_id = r.id AND s.posted_at IS NOT NULL)
+ORDER BY r.number;
+
+-- 22. Число складских и прочих позиций в каждой категории.
+SELECT c.name, count(p.id) FILTER (WHERE p.is_stocked) AS stocked,
+       count(p.id) FILTER (WHERE NOT p.is_stocked) AS non_stocked
+FROM categories c LEFT JOIN products p ON p.category_id = c.id
+GROUP BY c.id, c.name ORDER BY c.name;
+
+-- 23. Пять самых дорогих складских позиций по учётной цене за единицу.
+SELECT p.sku, p.name, u.symbol, p.accounting_price
+FROM products p JOIN units u ON u.id = p.unit_id
+WHERE p.is_stocked AND p.accounting_price IS NOT NULL
+ORDER BY p.accounting_price DESC, p.sku LIMIT 5;
+
+-- 24. Даты первого и последнего поступления товара на склад.
+SELECT m.warehouse_id, p.sku, min(m.effective_on) AS first_receipt,
+       max(m.effective_on) AS last_receipt, sum(m.delta) AS received
+FROM stock_movement_history m JOIN products p ON p.id = m.product_id
+WHERE m.kind = 'receipt' GROUP BY m.warehouse_id, p.sku ORDER BY m.warehouse_id, p.sku;
+
+-- 25. Ближайшая дата окончания действующих документов качества по организациям.
+SELECT o.name, count(*) AS documents, min(d.valid_until) AS nearest_expiry
+FROM active_quality_documents d JOIN organizations o ON o.id = d.organization_id
+GROUP BY o.id, o.name ORDER BY nearest_expiry, o.name;
+
+-- 26. Состав и сумма каждого чека.
+SELECT s.receipt_number, s.sold_at AT TIME ZONE 'Europe/Moscow' AS sold_msk,
+       e.full_name, count(i.id) AS positions,
+       coalesce(sum(round(i.quantity * i.unit_price, 2)), 0) AS total
+FROM sales s JOIN employees e ON e.id = s.cashier_id
+LEFT JOIN sale_items i ON i.sale_id = s.id
+GROUP BY s.id, e.full_name ORDER BY s.sold_at, s.id;
+
+-- 27. Выручка и средний чек по способам оплаты.
+WITH receipts AS (
+    SELECT s.id, s.payment_method, sum(round(i.quantity * i.unit_price, 2)) AS total
+    FROM sales s JOIN sale_items i ON i.sale_id = s.id GROUP BY s.id
+)
+SELECT payment_method, count(*) AS receipts, sum(total) AS revenue,
+       round(avg(total), 2) AS average_receipt
+FROM receipts GROUP BY payment_method ORDER BY payment_method;
+
+-- 28. Рейтинг товаров по выручке внутри категории.
+WITH totals AS (
+    SELECT product_id, sum(round(quantity * unit_price, 2)) AS revenue
+    FROM sale_items GROUP BY product_id
+)
+SELECT c.name AS category, p.sku, p.name, t.revenue,
+       dense_rank() OVER (PARTITION BY c.id ORDER BY t.revenue DESC) AS sales_rank
+FROM totals t JOIN products p ON p.id = t.product_id
+JOIN categories c ON c.id = p.category_id ORDER BY c.name, sales_rank, p.sku;
+
+-- 29. Число чеков по часам суток по московскому времени.
+SELECT extract(hour FROM sold_at AT TIME ZONE 'Europe/Moscow') AS hour_msk,
+       count(*) AS receipts
+FROM sales GROUP BY hour_msk ORDER BY hour_msk;
+
+-- 30. Пары товаров, встречающиеся в одном чеке.
+SELECT a.sku AS first_sku, b.sku AS second_sku, count(*) AS receipts
+FROM sale_items i JOIN sale_items j ON j.sale_id = i.sale_id AND i.product_id < j.product_id
+JOIN products a ON a.id = i.product_id JOIN products b ON b.id = j.product_id
+GROUP BY a.sku, b.sku ORDER BY receipts DESC, first_sku, second_sku;
